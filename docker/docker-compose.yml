@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  bring-connector:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: bring-connector
+    restart: unless-stopped
+
+    environment:
+      # Bring! credentials
+      BRING_EMAIL: ${BRING_EMAIL}
+      BRING_PASSWORD: ${BRING_PASSWORD}
+
+      # Operation mode: http, mcp, or both
+      RUN_MODE: ${RUN_MODE:-http}
+
+      # HTTP API settings
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      API_AUTH_ENABLED: ${API_AUTH_ENABLED:-true}
+      API_AUTH_TOKEN: ${API_AUTH_TOKEN}
+
+      # Logging
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+
+      # Rate limiting
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      RATE_LIMIT_PER_MINUTE: 60
+
+      # CORS
+      CORS_ENABLED: ${CORS_ENABLED:-true}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+
+    ports:
+      - "${API_PORT:-8000}:8000"
+
+    volumes:
+      # Optional: mount logs
+      - bring-logs:/app/logs
+
+    networks:
+      - bring-network
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+volumes:
+  bring-logs:
+    driver: local
+
+networks:
+  bring-network:
+    driver: bridge
