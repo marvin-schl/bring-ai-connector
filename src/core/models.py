@@ -10,11 +10,12 @@ from datetime import datetime
 # ===== List Models =====
 class BringList(BaseModel):
     """A Bring! shopping list"""
-    list_uuid: str = Field(..., description="Unique list identifier")
+    list_uuid: str = Field(..., alias="listUuid", description="Unique list identifier")
     name: str = Field(..., description="List name", examples=["Weekly Shopping"])
     theme: str | None = Field(None, description="List theme/color")
 
     model_config = ConfigDict(
+        populate_by_name=True,
         json_schema_extra={
             "examples": [
                 {

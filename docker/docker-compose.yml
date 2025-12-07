@@ -7,7 +7,7 @@ services:
       dockerfile: docker/Dockerfile
     container_name: bring-connector
     restart: unless-stopped
-
+    
     environment:
       # Bring! credentials
       BRING_EMAIL: ${BRING_EMAIL}
@@ -23,7 +23,7 @@ services:
       API_AUTH_TOKEN: ${API_AUTH_TOKEN}
 
       # Logging
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_LEVEL: ${LOG_LEVEL:-DEBUG}
       LOG_FORMAT: ${LOG_FORMAT:-json}
 
       # Rate limiting
@@ -40,6 +40,7 @@ services:
     volumes:
       # Optional: mount logs
       - bring-logs:/app/logs
+      - ../.env:/app/.env
 
     networks:
       - bring-network

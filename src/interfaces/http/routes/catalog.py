@@ -5,13 +5,13 @@ from fastapi import APIRouter, Depends, Query, HTTPException, status
 from src.core.models import CatalogResponse, TranslationsResponse, ErrorResponse
 from src.services.catalog_service import CatalogService
 from src.interfaces.http.dependencies import get_catalog_service
-from src.interfaces.http.middleware.auth import verify_bearer_token
+from src.interfaces.http.middleware.auth import verify_basic_auth
 from src.core.exceptions import BringError
 
 router = APIRouter(
     prefix="/api/v1",
     tags=["catalog"],
-    dependencies=[Depends(verify_bearer_token)]
+    dependencies=[Depends(verify_basic_auth)]
 )
 
 

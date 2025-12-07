@@ -5,13 +5,13 @@ from fastapi import APIRouter, Depends, Path, HTTPException, status
 from src.core.models import BringListResponse, ListUsersResponse, ErrorResponse
 from src.services.list_service import ListService
 from src.interfaces.http.dependencies import get_list_service
-from src.interfaces.http.middleware.auth import verify_bearer_token
+from src.interfaces.http.middleware.auth import verify_basic_auth
 from src.core.exceptions import BringError
 
 router = APIRouter(
     prefix="/api/v1/lists",
     tags=["lists"],
-    dependencies=[Depends(verify_bearer_token)]
+    dependencies=[Depends(verify_basic_auth)]
 )
 
 

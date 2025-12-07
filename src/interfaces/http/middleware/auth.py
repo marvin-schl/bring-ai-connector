@@ -1,24 +1,30 @@
 """
 Authentication middleware for FastAPI.
-Implements Bearer token authentication.
+Implements HTTP Basic Authentication.
 """
 import secrets
 from fastapi import HTTPException, Security, Depends, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from src.core.config import get_settings, Settings
 
-security = HTTPBearer(
-    scheme_name="BearerAuth",
-    description="API Bearer token authentication"
+security = HTTPBasic(
+    scheme_name="BasicAuth",
+    description="HTTP Basic Authentication"
+)
+
+security_optional = HTTPBasic(
+    scheme_name="BasicAuth",
+    description="HTTP Basic Authentication",
+    auto_error=False
 )
 
 
-async def verify_bearer_token(
-    credentials: HTTPAuthorizationCredentials = Security(security),
+async def verify_basic_auth(
+    credentials: HTTPBasicCredentials | None = Security(security_optional),
     settings: Settings = Depends(get_settings)
 ) -> bool:
     """
-    Verify Bearer token.
+    Verify HTTP Basic Auth credentials.
 
     Returns True if authentication is successful.
     Raises HTTPException if authentication fails.
@@ -27,37 +33,59 @@ async def verify_bearer_token(
     if not settings.api_auth_enabled:
         return True
 
-    # Check if token is configured
-    if not settings.api_auth_token:
+    # If auth is enabled but no credentials provided
+    if credentials is None:
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="API authentication is enabled but no token is configured",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required",
+            headers={"WWW-Authenticate": "Basic"},
         )
 
-    token = credentials.credentials
+    # Check if credentials are configured
+    if not settings.api_auth_username or not settings.api_auth_password:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="API authentication is enabled but no credentials are configured",
+        )
 
     # Use constant-time comparison to prevent timing attacks
-    if not secrets.compare_digest(token, settings.api_auth_token):
+    username_correct = secrets.compare_digest(
+        credentials.username.encode("utf-8"),
+        settings.api_auth_username.encode("utf-8")
+    )
+    password_correct = secrets.compare_digest(
+        credentials.password.encode("utf-8"),
+        settings.api_auth_password.encode("utf-8")
+    )
+
+    if not (username_correct and password_correct):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication credentials",
-            headers={"WWW-Authenticate": "Bearer"},
+            headers={"WWW-Authenticate": "Basic"},
         )
 
     return True
 
 
-# Optional: Make authentication optional for specific routes
-async def optional_bearer_token(
-    credentials: HTTPAuthorizationCredentials | None = Security(security, auto_error=False),
+async def optional_basic_auth(
+    credentials: HTTPBasicCredentials | None = Security(security_optional),
     settings: Settings = Depends(get_settings)
 ) -> bool:
-    """Optional Bearer token verification (doesn't fail if no token provided)"""
+    """Optional Basic Auth verification (doesn't fail if no credentials provided)"""
     if not settings.api_auth_enabled:
         return True
 
     if credentials is None:
         return False
 
-    token = credentials.credentials
-    return secrets.compare_digest(token, settings.api_auth_token)
+    username_correct = secrets.compare_digest(
+        credentials.username.encode("utf-8"),
+        settings.api_auth_username.encode("utf-8")
+    )
+    password_correct = secrets.compare_digest(
+        credentials.password.encode("utf-8"),
+        settings.api_auth_password.encode("utf-8")
+    )
+
+    return username_correct and password_correct

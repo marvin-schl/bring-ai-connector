@@ -23,9 +23,16 @@ class Settings(BaseSettings):
     api_version: str = "1.0.0"
     api_description: str = "API for Bring! Shopping Lists with MCP support"
 
-    # Authentication
+    # Authentication (HTTP Basic Auth)
     api_auth_enabled: bool = True
-    api_auth_token: str = ""
+    api_auth_username: str = ""
+    api_auth_password: str = ""
+
+    # ChatGPT Plugin Settings
+    plugin_name: str = "Bring! Shopping List"
+    plugin_description: str = "Manage your Bring! shopping lists - add items, view lists, and organize your grocery shopping."
+    plugin_contact_email: str = "support@example.com"
+    plugin_legal_info_url: str = "https://example.com/legal"
 
     # Rate Limiting
     rate_limit_enabled: bool = True
@@ -33,10 +40,10 @@ class Settings(BaseSettings):
 
     # CORS Settings
     cors_enabled: bool = True
-    cors_origins: list[str] = ["*"]
+    cors_origins: str = "*"  # Can be "*" or comma-separated list
     cors_allow_credentials: bool = True
-    cors_allow_methods: list[str] = ["*"]
-    cors_allow_headers: list[str] = ["*"]
+    cors_allow_methods: str = "*"  # Can be "*" or comma-separated list
+    cors_allow_headers: str = "*"  # Can be "*" or comma-separated list
 
     # Logging
     log_level: str = "INFO"
@@ -49,6 +56,30 @@ class Settings(BaseSettings):
     # MCP Settings
     mcp_server_name: str = "bring-connector"
     mcp_server_version: str = "1.0.0"
+
+    def get_cors_origins(self) -> list[str]:
+        """Get CORS origins as list"""
+        if isinstance(self.cors_origins, str):
+            if self.cors_origins == "*":
+                return ["*"]
+            return [x.strip() for x in self.cors_origins.split(",") if x.strip()]
+        return self.cors_origins
+
+    def get_cors_methods(self) -> list[str]:
+        """Get CORS methods as list"""
+        if isinstance(self.cors_allow_methods, str):
+            if self.cors_allow_methods == "*":
+                return ["*"]
+            return [x.strip() for x in self.cors_allow_methods.split(",") if x.strip()]
+        return self.cors_allow_methods
+
+    def get_cors_headers(self) -> list[str]:
+        """Get CORS headers as list"""
+        if isinstance(self.cors_allow_headers, str):
+            if self.cors_allow_headers == "*":
+                return ["*"]
+            return [x.strip() for x in self.cors_allow_headers.split(",") if x.strip()]
+        return self.cors_allow_headers
 
     model_config = SettingsConfigDict(
         env_file=".env",
