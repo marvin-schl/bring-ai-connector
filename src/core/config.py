@@ -82,8 +82,7 @@ class Settings(BaseSettings):
         return self.cors_allow_headers
 
     model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
+        # Load from environment variables only (no .env file)
         case_sensitive=False,
         extra="ignore"
     )
